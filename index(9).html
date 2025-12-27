@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chicken Road Pro - SHOHEB</title>
+    <style>
+        body { margin: 0; background: #0a0a0a; color: white; font-family: sans-serif; text-align: center; }
+        #app { max-width: 420px; min-height: 100vh; margin: auto; border: 1px solid #333; display: flex; flex-direction: column; }
+        .screen { display: none; padding: 20px; flex-direction: column; flex-grow: 1; }
+        .active { display: flex; }
+        .wallet-card { background: linear-gradient(145deg, #1a1a1a, #000); padding: 15px; border-radius: 15px; border: 1px solid #444; margin-bottom: 10px; }
+        .btn { padding: 12px; border-radius: 10px; width: 100%; margin: 5px 0; border: none; font-weight: bold; cursor: pointer; }
+        .btn-gold { background: #FFD700; color: black; }
+        .mode-btn { background: #222; color: #888; border: 1px solid #444; flex: 1; font-size: 12px; }
+        .mode-active { background: #FFD700; color: black; border: 1px solid #FFD700; }
+        #game-area { height: 400px; background: #111; border-radius: 15px; position: relative; overflow: hidden; border: 2px solid #222; margin: 10px 0; }
+        #chicken { width: 50px; height: 50px; position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); transition: 0.3s; font-size: 40px; z-index: 10; }
+        .lane { height: 16.6%; border-bottom: 1px dashed #333; display: flex; align-items: center; justify-content: center; color: #222; font-size: 10px; }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div id="home-screen" class="screen active">
+        <h2 style="color: #FFD700; margin: 5px;">CHICKEN ROAD PRO</h2>
+        <div class="wallet-card">
+            <span style="color: #888; font-size: 12px;">WALLET BALANCE</span><br>
+            <span id="main-bal" style="font-size: 24px; color: #2ecc71;">₹40.00</span>
+        </div>
+        <p style="font-size: 12px; color: #FFD700; margin: 5px;">SELECT DIFFICULTY</p>
+        <div style="display: flex; gap: 5px; margin-bottom: 10px;">
+            <button id="btn-easy" class="btn mode-btn mode-active" onclick="setMode('easy')">EASY (+0.3x)</button>
+            <button id="btn-med" class="btn mode-btn" onclick="setMode('medium')">MED (+0.5x)</button>
+            <button id="btn-hard" class="btn mode-btn" onclick="setMode('hard')">HARD (+0.7x)</button>
+        </div>
+        <input type="number" id="bet-input" value="10" style="width: 90%; padding: 10px; background: #222; color: white; border: 1px solid #444; border-radius: 8px; text-align: center;">
+        <button class="btn btn-gold" style="margin-top: 10px; font-size: 18px;" onclick="startGame()">START GAME</button>
+        <div style="display: flex; gap: 10px; margin-top: 10px;">
+            <button class="btn" style="background:#25D366; color:white; flex:1;" onclick="showScreen('deposit-screen')">DEPOSIT</button>
+            <button class="btn" style="background:#444; color:white; flex:1;" onclick="showScreen('withdraw-screen')">WITHDRAW</button>
+        </div>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <div style="display: flex; justify-content: space-between; font-size: 24px; font-weight: bold; color: #FFD700;">
+            <span id="multiplier">1.00x</span>
+            <button onclick="cashout()" style="background: #FFD700; border: none; border-radius: 5px; padding: 5px 15px; font-weight: bold;">CASHOUT</button>
+        </div>
+        <div id="game-area" onclick="jump()">
+            <div class="lane">ROUND 6 (100% KILL)</div>
+            <div class="lane">ROUND 5</div>
+            <div class="lane">ROUND 4</div>
+            <div class="lane">ROUND 3</div>
+            <div class="lane">ROUND 2</div>
+            <div class="lane">ROUND 1</div>
+            <div id="chicken">🐔</div>
+        </div>
+    </div>
+
+    <div id="deposit-screen" class="screen">
+        <h3>DEPOSIT MONEY</h3>
+        <p>Send to: <b>7558720286@fam</b></p>
+        <button class="btn btn-gold" onclick="window.location.href='upi://pay?pa=7558720286@fam&pn=SHOHEB&am=100'">PAY ₹100 VIA UPI</button>
+        <button class="btn" onclick="showScreen('home-screen')" style="background:#444; color:white;">CANCEL</button>
+    </div>
+
+    <div id="withdraw-screen" class="screen">
+        <h3>WITHDRAW</h3>
+        <input type="number" id="withdraw-amount" placeholder="Min ₹500" style="padding: 15px; width: 80%; margin: 10px 0;">
+        <button class="btn btn-gold" onclick="alert('Sent to Admin for Review!')">SUBMIT</button>
+        <button class="btn" onclick="showScreen('home-screen')" style="background:#444; color:white;">BACK</button>
+    </div>
+</div>
+
+<script>
+    let balance = 40.0;
+    let currentLane = 0;
+    let currentBet = 10;
+    let isGameOver = false;
+    let jumpValue = 0.3;
+
+    function setMode(mode) {
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('mode-active'));
+        if(mode === 'easy') { jumpValue = 0.3; document.getElementById('btn-easy').classList.add('mode-active'); }
+        if(mode === 'medium') { jumpValue = 0.5; document.getElementById('btn-med').classList.add('mode-active'); }
+        if(mode === 'hard') { jumpValue = 0.7; document.getElementById('btn-hard').classList.add('mode-active'); }
+    }
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function startGame() {
+        let bet = parseFloat(document.getElementById('bet-input').value);
+        if(balance < bet) { alert("Paisa nahi hai!"); return; }
+        balance -= bet;
+        currentBet = bet;
+        currentLane = 0;
+        isGameOver = false;
+        document.getElementById('main-bal').innerText = "₹" + balance.toFixed(2);
+        document.getElementById('multiplier').innerText = "1.00x";
+        document.getElementById('chicken').style.bottom = "10px";
+        document.getElementById('chicken').innerHTML = "🐔";
+        showScreen('game-screen');
+    }
+
+    function jump() {
+        if(isGameOver) return;
+        currentLane++;
+        let risk = 0.3; 
+
+        if(currentLane === 6) { risk = 1.0; } // 100% Death
+        else if(currentLane >= 4) { risk = 0.6; }
+
+        if(Math.random() < risk) {
+            isGameOver = true;
+            document.getElementById('chicken').innerHTML = "💥";
+            setTimeout(() => { alert("CRASHED! Murgi gayi."); showScreen('home-screen'); }, 600);
+        } else {
+            let currentX = 1 + (currentLane * jumpValue); 
+            document.getElementById('multiplier').innerText = currentX.toFixed(2) + "x";
+            document.getElementById('chicken').style.bottom = (currentLane * 15) + "%";
+        }
+    }
+
+    function cashout() {
+        let multi = parseFloat(document.getElementById('multiplier').innerText);
+        balance += (currentBet * multi);
+        document.getElementById('main-bal').innerText = "₹" + balance.toFixed(2);
+        showScreen('home-screen');
+    }
+</script>
+</body>
+</html>
